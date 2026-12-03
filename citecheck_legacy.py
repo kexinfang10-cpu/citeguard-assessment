@@ -69,6 +69,40 @@ def latex_to_text(value):
 
     return "".join(result)
 
+def first_author(authors):
+   
+   # 防止机构名中的and混淆，找到真正的分割and
+    depth = 0
+    first = authors.strip()
+
+    for i, char in enumerate(authors):
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+        elif depth == 0 and authors.startswith(" and ", i):
+            first = authors[:i].strip()
+            break
+
+    # 检查是否为机构名
+    if first.startswith("{") and first.endswith("}"):
+        return latex_to_text(first), ""
+
+    name = latex_to_text(first)
+
+    #如果是“姓，名”的写法
+    if "," in name:
+        family, given = name.split(",", 1)
+        return family.strip(), given.strip()
+
+    # 简单的「名 姓」写法，从右边切一次
+    parts = name.rsplit(maxsplit=1)
+    if len(parts) == 2:
+        given, family = parts
+        return family, given #按顺序返回姓和名
+
+    return name, ""
+
 papers = []
 for block in text.split("@")[1:]:
     if block.lstrip().lower().startswith("comment{"):
@@ -77,6 +111,7 @@ for block in text.split("@")[1:]:
     paper["key"] = block.split("{")[1].split(",")[0]
     paper["title"] = latex_to_text(read_braced_field(block, "title"))
     paper["author"] = read_braced_field(block, "author")
+    paper["first_author_family"], paper["first_author_given"] = first_author(paper["author"])
     y = re.search(r'year\s*=\s*\{?(\d+)', block)
     paper["year"] = y.group(1)
     papers.append(paper)
@@ -86,16 +121,6 @@ print("一共读到", len(papers), "篇文献")
 
 
 # ========== 2. 一些小工具 ==========
-def first_author(authors):
-    # bibtex 里多个作者是用 and 隔开的
-    first = authors.split(" and ")[0]
-    if "," in first:
-        # "He, Kaiming" 这种格式
-        return first.split(",")[0].strip()
-    else:
-        # "Kaiming He" 这种格式
-        return first.split(" ")[-1]
-
 
 def xiangsidu(a, b):
     return SequenceMatcher(None, a, b).ratio()
@@ -119,7 +144,7 @@ for p in tqdm(papers):
         items = search(p["title"])
         best = items[0]
         score = xiangsidu(p["title"], best["title"][0])
-        same_author = first_author(p["author"]) == best["author"][0]["family"]
+        same_author = p["first_author_family"] == best["author"][0]["family"] # 改：用之前已经找好的作者和候选作者比较
         same_year = p["year"] == best["published"]["date-parts"][0][0]
 
         if score < 0.9:   # 相似度大于0.9就认为是同一篇
