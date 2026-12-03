@@ -152,12 +152,14 @@ with open("report.csv", "w", encoding="utf-8", newline="") as out: # 文件只�
             score = -1.0
 
             # 改：循环遍历依次从所有候选里找到相似度最高的一项，避免选偏
+            bib_title = " ".join(p["title"].split()) # 统一标题单词间的空格
             for item in items:
                 titles = item.get("title") or []
                 if not titles or not titles[0].strip():
                     continue
 
-                candidate_score = xiangsidu(p["title"], titles[0])
+                candidate_title = " ".join(titles[0].split())
+                candidate_score = xiangsidu(bib_title , candidate_title)
                 
                 if candidate_score > score:
                     best = item
