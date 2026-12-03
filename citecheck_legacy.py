@@ -42,13 +42,40 @@ def read_braced_field(block, field_name):
 
     raise ValueError(f"{field_name} 字段缺少配对的右花括号")
 
+def latex_to_text(value):
+    replacements = {
+        r'{\"o}': "ö",
+        r'{\"u}': "ü",
+        r"{\'e}": "é",
+        r"\{": "{",
+        r"\}": "}",
+        r"\&": "&",
+    }
+
+    result = []
+    i = 0
+
+    while i < len(value):
+        for source, replacement in replacements.items():
+            if value.startswith(source, i):
+                result.append(replacement)
+                i += len(source)
+                break
+        else:
+            char = value[i]
+            if char not in "{}":
+                result.append(char)
+            i += 1
+
+    return "".join(result)
+
 papers = []
 for block in text.split("@")[1:]:
     if block.lstrip().lower().startswith("comment{"):
         continue
     paper = {}
     paper["key"] = block.split("{")[1].split(",")[0]
-    paper["title"] = read_braced_field(block, "title")
+    paper["title"] = latex_to_text(read_braced_field(block, "title"))
     paper["author"] = read_braced_field(block, "author")
     y = re.search(r'year\s*=\s*\{?(\d+)', block)
     paper["year"] = y.group(1)
