@@ -1,4 +1,0 @@
-key,status,title_in_bib,matched_title,matched_doi,similarity,reason
-lecun2015deep,可信,Deep learning,Deep learning,10.1038/nature14539,1.00,标题、第一作者、年份均一致
-zhang2020sample,存疑,Sample Paper Title for Illustration,Sample Paper Title for Illustration,10.xxxx/xxxxx,1.00,标题一致，但年份不符（bib: 2020，检索结果: 2019）
-li2023made,疑似编造,A Made-Up Title That Does Not Exist,An Unrelated Paper,10.xxxx/yyyyy,0.34,最接近的检索结果标题相似度仅 0.34，第一作者也不一致
