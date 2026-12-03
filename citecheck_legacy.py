@@ -131,11 +131,13 @@ def search(title):
         try:
             r = requests.get(API, params={"query": title, "mailto": EMAIL},
                              headers={"User-Agent": "citecheck/0.1 (mailto:" + EMAIL + ")"})  # crossref要求带上联系方式
+            r.raise_for_status() # 检测是否请求异常，如果是返回4xx或者5xx就直接进入except
             data = r.json()
-        except:
-            print("出错了，等一会重试")
+            return data["message"]["items"] # 如果成功了就直接返回，不用再进行第二三次请求
+        except Exception as e:
+            print(f"第 {i + 1} 次查询失败：{type(e).__name__}: {e}")
             time.sleep(100)
-    return data["message"]["items"]
+    raise RuntimeError("Crossref 查询在多次尝试后仍失败")
 
 
 # ========== 3. 主程序 ==========
