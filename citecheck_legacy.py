@@ -148,8 +148,20 @@ with open("report.csv", "w", encoding="utf-8", newline="") as out: # 文件只�
     for p in tqdm(papers):
         try:
             items = search(p["title"])
-            best = items[0]
-            score = xiangsidu(p["title"], best["title"][0])
+            best = None
+            score = -1.0
+
+            # 改：循环遍历依次从所有候选里找到相似度最高的一项，避免选偏
+            for item in items:
+                titles = item.get("title") or []
+                if not titles or not titles[0].strip():
+                    continue
+
+                candidate_score = xiangsidu(p["title"], titles[0])
+                
+                if candidate_score > score:
+                    best = item
+                    score = candidate_score
             same_author = p["first_author_family"] == best["author"][0]["family"] # 改：用之前已经找好的作者和候选作者比较
             same_year = p["year"] == str(best["published"]["date-parts"][0][0]) # 改：右侧年份要转换成字符串格式才能和左侧匹配进行比较
 
