@@ -147,7 +147,7 @@ for p in tqdm(papers):
         best = items[0]
         score = xiangsidu(p["title"], best["title"][0])
         same_author = p["first_author_family"] == best["author"][0]["family"] # 改：用之前已经找好的作者和候选作者比较
-        same_year = p["year"] == best["published"]["date-parts"][0][0]
+        same_year = p["year"] == str(best["published"]["date-parts"][0][0]) # 改：右侧年份要转换成字符串格式才能和左侧匹配进行比较
 
         if score > 0.9:   # 相似度大于0.9就认为是同一篇[改：之前大于小于号写反了！]
             if same_author and same_year:
