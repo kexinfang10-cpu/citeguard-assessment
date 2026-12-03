@@ -149,7 +149,7 @@ for p in tqdm(papers):
         same_author = p["first_author_family"] == best["author"][0]["family"] # 改：用之前已经找好的作者和候选作者比较
         same_year = p["year"] == best["published"]["date-parts"][0][0]
 
-        if score < 0.9:   # 相似度大于0.9就认为是同一篇
+        if score > 0.9:   # 相似度大于0.9就认为是同一篇[改：之前大于小于号写反了！]
             if same_author and same_year:
                 status = "可信"
             else:
