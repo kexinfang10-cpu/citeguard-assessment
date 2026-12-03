@@ -141,32 +141,32 @@ def search(title):
 
 
 # ========== 3. 主程序 ==========
-for p in tqdm(papers):
-    try:
-        items = search(p["title"])
-        best = items[0]
-        score = xiangsidu(p["title"], best["title"][0])
-        same_author = p["first_author_family"] == best["author"][0]["family"] # 改：用之前已经找好的作者和候选作者比较
-        same_year = p["year"] == str(best["published"]["date-parts"][0][0]) # 改：右侧年份要转换成字符串格式才能和左侧匹配进行比较
+with open("report.csv", "w", encoding="utf-8", newline="") as out: # 文件只打开一次，然后循环写入每篇文献的比较信息[原来打开文件放在for循环里面就会导致覆盖]
+    w = csv.writer(out)
+    w.writerow(["key", "title", "status", "reason"])
 
-        if score > 0.9:   # 相似度大于0.9就认为是同一篇[改：之前大于小于号写反了！]
-            if same_author and same_year:
-                status = "可信"
+    for p in tqdm(papers):
+        try:
+            items = search(p["title"])
+            best = items[0]
+            score = xiangsidu(p["title"], best["title"][0])
+            same_author = p["first_author_family"] == best["author"][0]["family"] # 改：用之前已经找好的作者和候选作者比较
+            same_year = p["year"] == str(best["published"]["date-parts"][0][0]) # 改：右侧年份要转换成字符串格式才能和左侧匹配进行比较
+
+            if score > 0.9:   # 相似度大于0.9就认为是同一篇[改：之前大于小于号写反了！]
+                if same_author and same_year:
+                    status = "可信"
+                else:
+                    status = "存疑"
             else:
-                status = "存疑"
-        else:
+                status = "疑似编造"
+            reason = ""
+        except Exception as e:
+            # 查不到就是编的
             status = "疑似编造"
-        reason = ""
-    except Exception as e:
-        # 查不到就是编的
-        status = "疑似编造"
-        reason = str(e)
+            reason = str(e)
 
-    with open("report.csv", "w") as out:
-        w = csv.writer(out)
-        w.writerow(["key", "title", "status", "reason"])
         w.writerow([p["key"], p["title"], status, reason])
-
-    time.sleep(1)  # crossref 限速，一秒一个，别删！！
+        time.sleep(1)  # crossref 限速，一秒一个，别删！！
 
 print("搞定！结果在 report.csv")
