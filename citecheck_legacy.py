@@ -25,6 +25,8 @@ text = f.read()
 
 papers = []
 for block in text.split("@")[1:]:
+    if block.lstrip().lower().startswith("comment{"):
+        continue
     paper = {}
     paper["key"] = block.split("{")[1].split(",")[0]
     t = re.search(r'title\s*=\s*\{(.*?)\}', block)
