@@ -23,6 +23,7 @@ API = "https://api.crossref.org/works"
 f = open("refs.bib",encoding="utf-8")
 text = f.read()
 
+# 对于有多层花括号的字段正确提取出相关信息
 def read_braced_field(block, field_name):
     field_start = re.search(rf"\b{re.escape(field_name)}\s*=\s*\{{", block)
     if field_start is None:
@@ -42,6 +43,7 @@ def read_braced_field(block, field_name):
 
     raise ValueError(f"{field_name} 字段缺少配对的右花括号")
 
+# 处理Latex转义符
 def latex_to_text(value):
     replacements = {
         r'{\"o}': "ö",
@@ -69,6 +71,7 @@ def latex_to_text(value):
 
     return "".join(result)
 
+# 识别第一作者
 def first_author(authors):
    
    # 防止机构名中的and混淆，找到真正的分割and
@@ -105,20 +108,29 @@ def first_author(authors):
 
 papers = []
 for block in text.split("@")[1:]:
+    
+    # 添加：如果识别到是注释，则跳过该部分
     if block.lstrip().lower().startswith("comment{"):
         continue
+    
     paper = {}
+    # 读取关键字
     paper["key"] = block.split("{")[1].split(",")[0]
+    
+    # 读取标题，对标题部分字段进行正确处理
     paper["title"] = latex_to_text(read_braced_field(block, "title"))
+
+    # 读取作者，对作者部分字段进行正确处理
     paper["author"] = read_braced_field(block, "author")
     paper["first_author_family"], paper["first_author_given"] = first_author(paper["author"])
+    
     y = re.search(r'year\s*=\s*\{?(\d+)', block)
     paper["year"] = y.group(1)
     papers.append(paper)
 
-print("一共读到", len(papers), "篇文献")
+# print("一共读到", len(papers), "篇文献")
 # print(papers)
-
+# raise SystemExit
 
 # ========== 2. 一些小工具 ==========
 
@@ -137,8 +149,11 @@ def search(title):
         except Exception as e:
             print(f"第 {i + 1} 次查询失败：{type(e).__name__}: {e}")
             time.sleep(100)
-    raise RuntimeError("Crossref 查询在多次尝试后仍失败")
+    raise RuntimeError("Crossref 查询在多次尝试后仍失败") # 三次循环结束明确报告请求失败
 
+# items = search("Deep Residual Learning for Image Recognition")
+# print("收到候选数量：", len(items))
+# raise SystemExit
 
 # ========== 3. 主程序 ==========
 with open("report.csv", "w", encoding="utf-8", newline="") as out: # 文件只打开一次，然后循环写入每篇文献的比较信息[原来打开文件放在for循环里面就会导致覆盖]
@@ -164,7 +179,24 @@ with open("report.csv", "w", encoding="utf-8", newline="") as out: # 文件只�
                 if candidate_score > score:
                     best = item
                     score = candidate_score
+
+            '''
+            print(
+                f'{p["key"]} | 相似度={score:.3f}\n'
+                f'  BibTeX 标题：{p["title"]!r}\n'
+                f'  Crossref 首条候选：{best["title"][0]!r}'
+            )
+            '''
+            '''
+            if p["key"] in {"abadi2016deep", "zhao2024semantic"}:
+                print(p["key"], best.get("DOI"))
+                for field in ("published", "published-print", "published-online", "issued"):
+                    print(field, "=", best.get(field, "字段缺失"))
+            '''
+                
             same_author = p["first_author_family"] == best["author"][0]["family"] # 改：用之前已经找好的作者和候选作者比较
+            
+            
             same_year = p["year"] == str(best["published"]["date-parts"][0][0]) # 改：右侧年份要转换成字符串格式才能和左侧匹配进行比较
 
             if score > 0.9:   # 相似度大于0.9就认为是同一篇[改：之前大于小于号写反了！]
