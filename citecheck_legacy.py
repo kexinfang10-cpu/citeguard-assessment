@@ -17,7 +17,7 @@ from difflib import SequenceMatcher
 from tqdm import tqdm
 
 EMAIL = "xiaowang_nlp@example.com"
-API = "http://api.crossref.org/work"
+API = "https://api.crossref.org/works"
 
 # ========== 1. 读 bib 文件 ==========
 f = open("refs.bib",encoding="utf-8")
