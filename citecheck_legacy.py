@@ -23,16 +23,33 @@ API = "http://api.crossref.org/work"
 f = open("refs.bib",encoding="utf-8")
 text = f.read()
 
+def read_braced_field(block, field_name):
+    field_start = re.search(rf"\b{re.escape(field_name)}\s*=\s*\{{", block)
+    if field_start is None:
+        raise ValueError(f"找不到以左花括号开始的 {field_name} 字段")
+
+    start = field_start.end()
+    depth = 1
+
+    for i in range(start, len(block)):
+        if block[i] == "{":
+            depth += 1
+        elif block[i] == "}":
+            depth -= 1
+
+        if depth == 0:
+            return block[start:i]
+
+    raise ValueError(f"{field_name} 字段缺少配对的右花括号")
+
 papers = []
 for block in text.split("@")[1:]:
     if block.lstrip().lower().startswith("comment{"):
         continue
     paper = {}
     paper["key"] = block.split("{")[1].split(",")[0]
-    t = re.search(r'title\s*=\s*\{(.*?)\}', block)
-    paper["title"] = t.group(1)
-    a = re.search(r'author\s*=\s*\{(.*?)\}', block)
-    paper["author"] = a.group(1)
+    paper["title"] = read_braced_field(block, "title")
+    paper["author"] = read_braced_field(block, "author")
     y = re.search(r'year\s*=\s*\{?(\d+)', block)
     paper["year"] = y.group(1)
     papers.append(paper)
