@@ -20,7 +20,7 @@ EMAIL = "xiaowang_nlp@example.com"
 API = "http://api.crossref.org/work"
 
 # ========== 1. 读 bib 文件 ==========
-f = open("refs.bib")
+f = open("refs.bib",encoding="utf-8")
 text = f.read()
 
 papers = []
